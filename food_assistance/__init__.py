@@ -3,8 +3,8 @@ from flask import Flask
 from .extensions import db, migrate
 from .routes import main_bp
 
+
 def create_app(config_name):
-    # create
     app = Flask(__name__)
 
     config_map = {
@@ -12,16 +12,12 @@ def create_app(config_name):
         "testing": TestingConfig,
         "production": ProductionConfig,
     }
-
-    # configure
     app.config.from_object(config_map[config_name])
 
-    # connect the tools
+    if len(app.config.get("JWT_SECRET") or "") < 32:
+        raise RuntimeError("JWT_SECRET must be at least 32 characters")
+
     db.init_app(app)
     migrate.init_app(app, db)
-
-    # register blueprints
     app.register_blueprint(main_bp)
-
-    # return
     return app
