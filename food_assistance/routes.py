@@ -75,3 +75,8 @@ def add_listing():
     db.session.add(listing)
     db.session.commit()
     return {"id": listing.id}, 201
+
+
+@main_bp.route("/health")
+def health():
+    return {"status": "ok"}
