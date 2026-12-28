@@ -6,6 +6,7 @@ load_dotenv()
 class Config:
     """Base config"""
     JWT_SECRET = os.getenv("JWT_SECRET")
+    JWT_LIFETIME_MINUTES = 15
 
 class DevelopmentConfig(Config):
     """Dev config"""
