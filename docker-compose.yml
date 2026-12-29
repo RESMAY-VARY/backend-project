@@ -1,0 +1,28 @@
+services:
+  web:
+    build: .
+    ports:
+      - "5001:5000"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      DATABASE_URL: postgresql+psycopg://fooduser:foodpassword@db:5432/foodassistance
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: foodassistance
+      POSTGRES_USER: fooduser
+      POSTGRES_PASSWORD: foodpassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fooduser -d foodassistance"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
