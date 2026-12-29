@@ -1,0 +1,33 @@
+=== Incorrect Password Authentication Test ===
+Tue Dec 29 10:38:06 CST 2026
+HTTP/1.1 401 UNAUTHORIZED
+Server: Werkzeug/3.1.9 Python/3.14.3
+Date: Tue, 29 Dec 2026 16:38:06 GMT
+Content-Type: application/json
+Content-Length: 41
+Connection: close
+
+{
+  "error": "wrong email or password"
+}
+
+=== Git Commit History ===
+49f64ed Add Docker Compose with PostgreSQL
+d5ad7d5 Add token lifetime, created_at migration, and ignore local files
+2d53f41 Add profile read and update endpoints
+bfd88f9 Merge health-check: add /health route
+04ccacc Add /health route to check the app is running
+
+=== Git Status ===
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+	new file:   AUTH_TEST_REPORT.md
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	AUTH_FINAL_EVIDENCE.txt
+	show_db_url.py
+
