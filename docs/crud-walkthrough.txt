@@ -59,3 +59,16 @@ Docker PostgreSQL database upgraded to migration head:
 User B could not read, update, or delete User A's listing.
 All three attempts returned 404 NOT FOUND.
 User A could still retrieve the original listing.
+
+11. INVALID JWT
+GET /listings
+Authorization: Bearer not-a-valid-token
+Result: 401 UNAUTHORIZED
+Response: {"error":"invalid or expired token"}
+
+12. INPUT VALIDATION
+POST /listings
+Submitted name and address but omitted hours.
+Result: 400 BAD REQUEST
+Response:
+{"code":"validation_error","field":"hours","message":"Hours is required and must be text.","status":"error"}
