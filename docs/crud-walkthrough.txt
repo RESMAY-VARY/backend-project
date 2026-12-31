@@ -1,0 +1,61 @@
+FLASK CRUD WALKTHROUGH - TEST EVIDENCE
+Date: December 31, 2026
+
+1. HEALTH CHECK
+GET /health
+Expected: 200 OK
+Result: 200 OK
+
+2. CREATE LISTING
+POST /listings
+Result: 201 CREATED
+Created listing ID: 1 (later deleted)
+
+3. READ LISTINGS
+GET /listings
+Result: 200 OK
+
+4. UPDATE LISTING
+PATCH /listings/1
+Result: 200 OK
+
+5. DELETE LISTING
+DELETE /listings/1
+Result: 200 OK
+
+6. AUTHENTICATION FAILURE
+GET /listings
+Authorization header: omitted
+Result: 401 UNAUTHORIZED
+Response: {"error":"missing token"}
+
+7. AUTHORIZATION FAILURE
+GET /listings/2
+Authenticated as User B, attempting to access User A's listing.
+Result: 404 NOT FOUND
+Response: {"error":"listing not found"}
+
+Explanation:
+This is authorization because User B is authenticated but does not own the listing.
+
+8. PAGINATION
+GET /listings?page=1&per_page=1
+Result: 200 OK
+Response metadata:
+page: 1
+per_page: 1
+total: 1
+pages: 1
+Returned items: 1
+
+Note: Pagination parameters and metadata were verified.
+A multi-page result set has not yet been demonstrated.
+
+9. DATABASE MIGRATION
+Docker PostgreSQL database upgraded to migration head:
+995c8e0f7823
+
+10. OWNERSHIP SECURITY
+User B could not read, update, or delete User A's listing.
+All three attempts returned 404 NOT FOUND.
+User A could still retrieve the original listing.

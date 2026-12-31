@@ -14,6 +14,17 @@ from .auth import login_required
 
 main_bp = Blueprint("main", __name__)
 
+def validation_error(message, field=None, code="validation_error", status_code=400):
+    response = {
+        "status": "error",
+        "code": code,
+        "message": message
+    }
+    if field:
+        response["field"] = field
+    return response, status_code
+
+
 
 @main_bp.route("/")
 def index():
@@ -141,41 +152,141 @@ def update_me():
     }
 
 @main_bp.route("/listings")
+@login_required()
 def list_listings():
+    page = request.args.get("page", default=1, type=int)
+    per_page = request.args.get("per_page", default=10, type=int)
 
-    return [
+    if page is None or page < 1:
+        return validation_error("Page must be a positive integer.", field="page")
+
+    if per_page is None or per_page < 1 or per_page > 100:
+        return validation_error(
+            "Per_page must be between 1 and 100.",
+            field="per_page"
+        )
+
+    pagination = (
+        Listing.query
+        .filter_by(user_id=g.user_id)
+        .paginate(page=page, per_page=per_page, error_out=False)
+    )
+
+    items = [
         {
             "id": x.id,
             "name": x.name,
             "address": x.address,
             "hours": x.hours
         }
-        for x in Listing.query.all()
+        for x in pagination.items
     ]
 
+    return {
+        "items": items,
+        "page": pagination.page,
+        "per_page": pagination.per_page,
+        "total": pagination.total,
+        "pages": pagination.pages
+    }, 200
 
 @main_bp.route("/listings", methods=["POST"])
-@login_required(role="admin")
+@login_required()
 def add_listing():
+    data = request.get_json(silent=True)
 
-    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return validation_error("Request body must be a JSON object.")
 
-    fields = {
-        k: data.get(k)
-        for k in ("name", "address", "hours")
-    }
+    fields = {}
+    for key in ("name", "address", "hours"):
+        value = data.get(key)
+        if not isinstance(value, str) or not value.strip():
+            return validation_error(
+                f"{key.capitalize()} is required and must be text.",
+                field=key
+            )
+        fields[key] = value.strip()
 
-    if not all(fields.values()):
-        return {
-            "error": "name, address and hours required"
-        }, 400
-
-    listing = Listing(**fields)
-
+    listing = Listing(**fields, user_id=g.user_id)
     db.session.add(listing)
     db.session.commit()
 
-    return {"id": listing.id}, 201
+    return {
+        "id": listing.id,
+        "name": listing.name,
+        "address": listing.address,
+        "hours": listing.hours
+    }, 201
+
+@main_bp.route("/listings/<int:listing_id>", methods=["PATCH"])
+@login_required()
+def update_listing(listing_id):
+    listing = Listing.query.filter_by(id=listing_id, user_id=g.user_id).first()
+    if listing is None:
+        return {"error": "listing not found"}, 404
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return validation_error("Request body must be a JSON object.")
+
+    allowed_fields = ("name", "address", "hours")
+    unknown_fields = set(data) - set(allowed_fields)
+
+    if unknown_fields:
+        field = sorted(unknown_fields)[0]
+        return validation_error(f"Unknown field: {field}.", field=field)
+
+    if not data:
+        return validation_error("Provide at least one field to update.")
+
+    for key, value in data.items():
+        if not isinstance(value, str) or not value.strip():
+            return validation_error(
+                f"{key.capitalize()} must be non-empty text.",
+                field=key
+            )
+
+    for key, value in data.items():
+        setattr(listing, key, value.strip())
+
+    db.session.commit()
+
+    return {
+        "id": listing.id,
+        "name": listing.name,
+        "address": listing.address,
+        "hours": listing.hours
+    }, 200
+
+@main_bp.route("/listings/<int:listing_id>", methods=["DELETE"])
+@login_required()
+def delete_listing(listing_id):
+    listing = Listing.query.filter_by(id=listing_id, user_id=g.user_id).first()
+
+    if listing is None:
+        return {"error": "listing not found"}, 404
+
+    db.session.delete(listing)
+    db.session.commit()
+
+    return {"message": "listing deleted", "id": listing_id}, 200
+
+
+@main_bp.route("/listings/<int:listing_id>")
+@login_required()
+def get_listing(listing_id):
+    listing = Listing.query.filter_by(id=listing_id, user_id=g.user_id).first()
+
+    if listing is None:
+        return {"error": "listing not found"}, 404
+
+    return {
+        "id": listing.id,
+        "name": listing.name,
+        "address": listing.address,
+        "hours": listing.hours
+    }
 
 
 @main_bp.route("/health")
