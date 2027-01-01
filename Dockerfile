@@ -13,4 +13,4 @@ COPY . .
 
 EXPOSE 5000
 
-CMD ["python", "-m", "flask", "--app", "food_assistance:create_app('production')", "run", "--host=0.0.0.0"]
+CMD exec gunicorn --bind 0.0.0.0:${PORT:-5000} "food_assistance:create_app('production')"
